@@ -1,0 +1,369 @@
+-- Open-source, executor-friendly Grow-A-Garden visual (paste into executor)
+-- Works on mobile & PC. Visual-only. No external dependencies.
+-- Author: (open-source) — modify and reuse freely.
+
+local success, err = pcall(function()
+	-- Services
+	local Players = game:GetService("Players")
+	local TweenService = game:GetService("TweenService")
+	local RunService = game:GetService("RunService")
+	local CoreGui = game:GetService("CoreGui")
+
+	-- Local player (safe for executors that run in-game)
+	local player = Players.LocalPlayer
+	-- Wait for PlayerGui if available
+	local playerGui = (player and player:FindFirstChild("PlayerGui")) or nil
+
+	-- Create root ScreenGui
+	local function createGuiParent()
+		-- Preferred: CoreGui (some executors allow), else PlayerGui
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "GAGVisuals_OpenSource"
+		gui.ResetOnSpawn = false
+		-- Attempt CoreGui first; if not allowed, fallback to PlayerGui
+		local parentSet = false
+		local ok, e = pcall(function()
+			gui.Parent = CoreGui
+			parentSet = true
+		end)
+		if not parentSet then
+			-- fallback to PlayerGui if possible
+			if not playerGui and player then
+				playerGui = player:WaitForChild("PlayerGui")
+			end
+			gui.Parent = playerGui or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+		end
+		return gui
+	end
+
+	-- Remove old if exists (safe re-run)
+	local function cleanupOld(parent)
+		for _, v in ipairs(parent:GetChildren()) do
+			if v.Name == "GAGVisuals_OpenSource" then
+				pcall(function() v:Destroy() end)
+			end
+		end
+	end
+
+	local screenGui = createGuiParent()
+	cleanupOld(screenGui.Parent)
+
+	-- If screenGui wasn't parented for some reason, try again
+	if not screenGui.Parent then
+		screenGui = createGuiParent()
+	end
+
+	-- Root frame / background
+	local bg = Instance.new("Frame")
+	bg.Name = "Background"
+	bg.Size = UDim2.new(1, 0, 1, 0)
+	bg.Position = UDim2.new(0, 0, 0, 0)
+	bg.BackgroundTransparency = 0
+	bg.BorderSizePixel = 0
+	bg.Parent = screenGui
+
+	local bgGradient = Instance.new("UIGradient")
+	bgGradient.Rotation = 90
+	bgGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 24, 36)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(45, 76, 60))
+	}
+	bgGradient.Parent = bg
+
+	-- Vignette (image) — public soft vignette id; safe if unavailable it shows blank
+	local vignette = Instance.new("ImageLabel")
+	vignette.Name = "Vignette"
+	vignette.AnchorPoint = Vector2.new(0.5,0.5)
+	vignette.Position = UDim2.new(0.5,0,0.5,0)
+	vignette.Size = UDim2.new(1.6,0,1.6,0)
+	vignette.BackgroundTransparency = 1
+	vignette.Image = "rbxassetid://6031075938"
+	vignette.ImageTransparency = 0.8
+	vignette.Parent = bg
+
+	-- Soft glowing decor
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.AnchorPoint = Vector2.new(0.5,0)
+	glow.Size = UDim2.new(0,420,0,420)
+	-- Use scale for better mobile compatibility
+	glow.Position = UDim2.new(0.14,0,0.06,0)
+	glow.BackgroundTransparency = 1
+	glow.Parent = bg
+
+	local glowCircle = Instance.new("ImageLabel")
+	glowCircle.Name = "GlowCircle"
+	glowCircle.AnchorPoint = Vector2.new(0.5,0.5)
+	glowCircle.Position = UDim2.new(0.5,0,0.5,0)
+	glowCircle.Size = UDim2.new(1,0,1,0)
+	glowCircle.BackgroundTransparency = 1
+	glowCircle.Image = "rbxassetid://7032318653"
+	glowCircle.ImageTransparency = 0.55
+	glowCircle.Parent = glow
+
+	-- Ground panel
+	local ground = Instance.new("Frame")
+	ground.Name = "Ground"
+	ground.AnchorPoint = Vector2.new(0.5,1)
+	ground.Position = UDim2.new(0.5,0,0.94,0)
+	ground.Size = UDim2.new(0.6,0,0.18,0)
+	ground.BackgroundTransparency = 0
+	ground.Parent = bg
+
+	local groundGrad = Instance.new("UIGradient")
+	groundGrad.Rotation = 90
+	groundGrad.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(35, 70, 50)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 40, 30))
+	}
+	groundGrad.Parent = ground
+
+	-- Pot (UI)
+	local pot = Instance.new("Frame")
+	pot.Name = "Pot"
+	pot.AnchorPoint = Vector2.new(0.5,1)
+	pot.Position = UDim2.new(0.5,0,1, -45)
+	pot.Size = UDim2.new(0,220,0,140)
+	pot.BackgroundColor3 = Color3.fromRGB(92, 53, 28)
+	pot.BorderSizePixel = 0
+	pot.Parent = ground
+
+	local potCorner = Instance.new("UICorner")
+	potCorner.CornerRadius = UDim.new(0,18)
+	potCorner.Parent = pot
+	local potStroke = Instance.new("UIStroke")
+	potStroke.Thickness = 2
+	potStroke.Transparency = 0.6
+	potStroke.Parent = pot
+
+	-- Pot rim
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.AnchorPoint = Vector2.new(0.5,0)
+	rim.Position = UDim2.new(0.5,0,0, -8)
+	rim.Size = UDim2.new(0,260,0,28)
+	rim.BackgroundColor3 = Color3.fromRGB(115, 78, 45)
+	rim.BorderSizePixel = 0
+	rim.Parent = pot
+	local rimCorner = Instance.new("UICorner")
+	rimCorner.CornerRadius = UDim.new(0,14)
+	rimCorner.Parent = rim
+
+	-- Soil
+	local soil = Instance.new("Frame")
+	soil.Name = "Soil"
+	soil.AnchorPoint = Vector2.new(0.5,0)
+	soil.Position = UDim2.new(0.5,0,0.05,0)
+	soil.Size = UDim2.new(0,180,0,30)
+	soil.BackgroundColor3 = Color3.fromRGB(40,30,25)
+	soil.BorderSizePixel = 0
+	soil.Parent = pot
+	local soilCorner = Instance.new("UICorner")
+	soilCorner.CornerRadius = UDim.new(1,0)
+	soilCorner.Parent = soil
+
+	-- Plant holder
+	local plant = Instance.new("Frame")
+	plant.Name = "Plant"
+	plant.AnchorPoint = Vector2.new(0.5,1)
+	plant.Position = UDim2.new(0.5,0,0.05,0)
+	plant.Size = UDim2.new(0,1,0,1)
+	plant.BackgroundTransparency = 1
+	plant.Parent = pot
+
+	-- Helper: create leaves
+	local function makeLeaf(name, pos, size, rotation, anchor)
+		local leaf = Instance.new("ImageLabel")
+		leaf.Name = name
+		leaf.AnchorPoint = anchor or Vector2.new(0.5,1)
+		leaf.Position = pos
+		leaf.Size = size
+		leaf.BackgroundTransparency = 1
+		leaf.Image = "rbxassetid://6023426914" -- stylized leaf silhouette
+		leaf.ImageTransparency = 0
+		leaf.Rotation = rotation or 0
+		leaf.Parent = plant
+
+		-- shadow (soft)
+		local shadow = Instance.new("ImageLabel")
+		shadow.Name = "Shadow"
+		shadow.AnchorPoint = Vector2.new(0.5,0.5)
+		shadow.Position = UDim2.new(0.5,0,0.5,6)
+		shadow.Size = UDim2.new(0.9,0,0.9,0)
+		shadow.BackgroundTransparency = 1
+		shadow.Image = leaf.Image
+		shadow.ImageColor3 = Color3.fromRGB(10,10,10)
+		shadow.ImageTransparency = 0.85
+		shadow.ZIndex = leaf.ZIndex - 1
+		shadow.Parent = leaf
+
+		return leaf
+	end
+
+	-- Create leaves (initially very small)
+	local leaves = {}
+	table.insert(leaves, makeLeaf("Leaf1", UDim2.new(0.5, -50, 0.5, 0), UDim2.new(0,10,0,5), -25, Vector2.new(0.6,1)))
+	table.insert(leaves, makeLeaf("Leaf2", UDim2.new(0.5, 50, 0.46, 0), UDim2.new(0,10,0,5), 18, Vector2.new(0.4,1)))
+	table.insert(leaves, makeLeaf("Leaf3", UDim2.new(0.5, -12, 0.2, 0), UDim2.new(0,10,0,5), -8, Vector2.new(0.5,1)))
+	table.insert(leaves, makeLeaf("TopLeaf", UDim2.new(0.5,0,0, -20), UDim2.new(0,10,0,5), 0, Vector2.new(0.5,1)))
+
+	-- Target sizes for growth
+	local targetSizes = {
+		UDim2.new(0,170,0,90),
+		UDim2.new(0,150,0,80),
+		UDim2.new(0,120,0,60),
+		UDim2.new(0,110,0,80),
+	}
+
+	-- Sequential growth tweens
+	for i,leaf in ipairs(leaves) do
+		leaf.Size = UDim2.new(0,10,0,5)
+		local ti = TweenInfo.new(1 + i*0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.05 * i)
+		local tween = TweenService:Create(leaf, ti, {Size = targetSizes[i]})
+		delay(0.25 * i, function() pcall(function() tween:Play() end) end)
+	end
+
+	-- Sway using Heartbeat (more compatible than BindToRenderStep for some executors)
+	local swayTime = 0
+	local heartbeatConn
+	heartbeatConn = RunService.Heartbeat:Connect(function(dt)
+		swayTime = swayTime + dt
+		for i,leaf in ipairs(leaves) do
+			local freq = (0.8 + i*0.2)
+			local sway = math.sin(swayTime * freq) * (6 + i*2)
+			leaf.Rotation = (i%2==0 and 1 or -1) * sway
+			local yOff = math.sin(swayTime * (1 + i*0.25)) * (2 + i)
+			-- move Y by adding offset but keep base Y from creation (we stored base positions?)
+			local base = leaf:GetAttribute("BaseY")
+			if not base then
+				leaf:SetAttribute("BaseY", leaf.Position.Y.Offset)
+				base = leaf.Position.Y.Offset
+			end
+			leaf.Position = UDim2.new(leaf.Position.X.Scale, leaf.Position.X.Offset, leaf.Position.Y.Scale, base + yOff + (i==4 and -20 or 0))
+		end
+	end)
+
+	-- Pot pulse
+	local pulseFrame = Instance.new("Frame")
+	pulseFrame.Name = "Pulse"
+	pulseFrame.AnchorPoint = Vector2.new(0.5,0.5)
+	pulseFrame.Position = UDim2.new(0.5,0,0.5,0)
+	pulseFrame.Size = UDim2.new(0.9,0,1.1,0)
+	pulseFrame.BackgroundTransparency = 1
+	pulseFrame.Parent = pot
+
+	local pulseImg = Instance.new("ImageLabel")
+	pulseImg.AnchorPoint = Vector2.new(0.5,0.5)
+	pulseImg.Position = UDim2.new(0.5,0,0.5,0)
+	pulseImg.Size = UDim2.new(1.6,0,1.6,0)
+	pulseImg.BackgroundTransparency = 1
+	pulseImg.Image = "rbxassetid://7032318653"
+	pulseImg.ImageTransparency = 0.85
+	pulseImg.Parent = pulseFrame
+
+	local pulseTweenInfo = TweenInfo.new(1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local successPulse, pulseT = pcall(function()
+		return TweenService:Create(pulseImg, pulseTweenInfo, {ImageTransparency = 0.95, Size = UDim2.new(1.9,0,1.9,0)})
+	end)
+	if successPulse and pulseT then pcall(function() pulseT:Play() end) end
+
+	-- Particles (UI frames drifting up)
+	local particleFolder = Instance.new("Folder", bg)
+	particleFolder.Name = "Particles"
+
+	local function spawnParticle()
+		local p = Instance.new("Frame")
+		p.Size = UDim2.new(0,8,0,8)
+		local x = math.random() * 0.9 + 0.05
+		p.Position = UDim2.new(x,0,1, 0)
+		p.AnchorPoint = Vector2.new(0.5,1)
+		p.BackgroundTransparency = 0
+		local hue = 0.35 + math.random()*0.15
+		p.BackgroundColor3 = Color3.fromHSV(hue, 0.6, 0.95)
+		p.BorderSizePixel = 0
+		p.ZIndex = 2
+		p.Parent = particleFolder
+		local corner = Instance.new("UICorner", p)
+		corner.CornerRadius = UDim.new(1,0)
+
+		local life = 4 + math.random()*4
+		local rise = math.random(140, 260)
+		local tinfo = TweenInfo.new(life, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+		local goal = {Position = UDim2.new(x, 0, 1, -rise), BackgroundTransparency = 1, Size = UDim2.new(0, 16, 0, 16)}
+		local tw = TweenService:Create(p, tinfo, goal)
+		pcall(function() tw:Play() end)
+		delay(life + 0.1, function() p:Destroy() end)
+	end
+
+	-- Particle spawn loop (safe coroutine)
+	coroutine.wrap(function()
+		while screenGui.Parent do
+			spawnParticle()
+			wait(0.25 + math.random()*0.6)
+		end
+	end)()
+
+	-- Decorative drifting leaves
+	local decoFolder = Instance.new("Folder", bg)
+	decoFolder.Name = "Decoration"
+	for i=1,6 do
+		local deco = Instance.new("ImageLabel")
+		deco.Size = UDim2.new(0,60,0,36)
+		deco.AnchorPoint = Vector2.new(0.5,0.5)
+		deco.Position = UDim2.new(math.random()*0.9 + 0.05,0, math.random()*0.5 + 0.05, 0)
+		deco.BackgroundTransparency = 1
+		deco.Image = "rbxassetid://6023426914"
+		deco.ImageTransparency = 0.6
+		deco.Rotation = math.random(-30,30)
+		deco.Parent = decoFolder
+
+		local driftTime = 12 + math.random()*10
+		local endX = 0.05 + math.random()*0.9
+		local t = TweenService:Create(deco, TweenInfo.new(driftTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{Position = UDim2.new(endX,0, deco.Position.Y.Scale, 0), Rotation = deco.Rotation + (math.random(-15,15))})
+		pcall(function() t:Play() end)
+	end
+
+	-- Title label
+	local label = Instance.new("TextLabel")
+	label.Name = "Title"
+	label.AnchorPoint = Vector2.new(0.5,0)
+	label.Position = UDim2.new(0.5,0,0.04,0)
+	label.Size = UDim2.new(0,380,0,48)
+	label.BackgroundTransparency = 1
+	label.Text = "Grow a Garden — Visual (Open Source)"
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 22
+	label.TextColor3 = Color3.fromRGB(235,240,230)
+	label.TextTransparency = 0.1
+	label.Parent = bg
+
+	local titleTween = TweenService:Create(label, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{TextTransparency = 0})
+	pcall(function() titleTween:Play() end)
+
+	-- Clean up on leave/unload (optional)
+	local function safeDestroy()
+		pcall(function()
+			if heartbeatConn then heartbeatConn:Disconnect() end
+			if screenGui and screenGui.Parent then
+				screenGui:Destroy()
+			end
+		end)
+	end
+
+	-- Disconnect when player leaves (if running in a real client)
+	if player then
+		player.AncestryChanged:Connect(function()
+			if not player:IsDescendantOf(game) then
+				safeDestroy()
+			end
+		end)
+	end
+
+	-- End of main pcall
+end)
+
+if not success then
+	warn("GAGVisuals failed to load:", err)
+end
